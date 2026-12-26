@@ -62,7 +62,9 @@ depois. Só então ligue o Caddy, para o certificado sair de primeira. Crie:
    `tail -5 /var/log/cloud-init-output.log` mostra "Servidor pronto para o Foot 98".
 2. Copie o jogo para `/home/ubuntu/foot98`. No seu computador, na pasta do repositório,
    `git archive --format=tar.gz -o foot98.tgz HEAD` gera o pacote só com o que está no repositório.
-3. `cp config.exemplo.env config.env` e preencha a `URL_PUBLICA`, o `EMAIL_DE` e o `EMAIL_CONTATO` (o e-mail
+   Mande o `foot98.tgz` para o servidor (botão "Upload file" do terminal do Lightsail, ou `scp`) e rode
+   lá `mkdir -p ~/foot98 && tar xzf ~/foot98.tgz -C ~/foot98`.
+3. Ainda no servidor, `cd ~/foot98` e `cp config.exemplo.env config.env` e preencha a `URL_PUBLICA`, o `EMAIL_DE` e o `EMAIL_CONTATO` (o e-mail
    público do aviso de privacidade). A senha do e-mail
    entra depois, com `bash ferramentas/ligar-email.sh`: ele pergunta, testa e só então liga.
 4. `docker compose up -d --build`. O Caddy obtém e renova o certificado HTTPS sozinho.
@@ -78,12 +80,26 @@ Abra quantos PRs quiser e junte na `main` quando estiverem prontos: **juntar nã
 Para subir, vá na aba **Actions > Subir para o servidor > Run workflow** (dá pelo navegador do celular).
 Ele roda o CI de novo na `main`, manda o pacote ao servidor e roda o `ferramentas/atualizar.sh`, que
 copia o banco, espera a rodada ao vivo acabar (até 25 minutos) e volta atrás se a versão nova não
-responder. Evite apertar durante uma rodada.
+responder. Evite apertar durante uma rodada. Cancelar a execução no GitHub **não** desfaz nem para o que
+já está rodando no servidor. O que o Docker disse fica só no servidor, em `~/foot98-deploy.log`.
+
+O botão só aparece depois que o `deploy.yml` está na `main`.
 
 ### Preparar, uma vez só
 
 Os valores secretos vão direto do seu computador ou do servidor para o GitHub. Não cole em conversa,
 PR ou arquivo do projeto. Os segredos ficam no *environment* `production`, que só a `main` usa.
+
+Os comandos "no seu computador" são para Linux ou Mac (no Windows, use o WSL) e precisam do
+[GitHub CLI](https://cli.github.com) já conectado (`gh auth login`).
+
+Num repositório novo (uma cópia deste), faça antes, no GitHub:
+
+- **Settings > Environments > New environment**: `production`; em *Deployment branches*, só `main`.
+- **Settings > Rules > Rulesets**: proteja a `main`, exigindo PR e as checagens `testes` e `segredos`,
+  sem force push. Em repositório privado, isso pede o GitHub Pro.
+
+E troque `antonioaab/foot98` pelo nome do seu nos comandos.
 
 1. **No servidor** ("Connect using SSH" no Lightsail), ponha o contato do aviso de privacidade e instale
    o recebedor. Sem o contato, a atualização recusa e nada muda.
