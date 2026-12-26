@@ -161,7 +161,8 @@ for (const regras of ['original', 'melhorada'] as const) test(`${regras}: do con
   const { escalacao, reservas, ingresso } = (await chamar('GET', '')).clube
   await chamar('PUT', '/ordens', { turno: 0, ordens: { escalacao, reservas, trocas: [], batedor: null, ingresso, lances: [], recusarAumento: false } })
   biscoito = daAna
-  await abrir(daLiga); await clicar('Clube', doc.querySelector('nav')!); await ver('Todos já mandaram ordens.')
+  await abrir(daLiga); await ate(() => doc.querySelector('nav'), 'a liga abrir') // numa maquina lenta, demora mais que o respiro
+  await clicar('Clube', doc.querySelector('nav')!); await ver('Todos já mandaram ordens.')
   await clicar('Jogar a rodada agora'); await clicar('Jogar agora')
   await ver('Apitar o começo')
   assert.ok(!doc.querySelector('.caixa'), 'o caixa nao conta o resultado antes da hora')
