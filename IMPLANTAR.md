@@ -72,6 +72,67 @@ depois. Só então ligue o Caddy, para o certificado sair de primeira. Crie:
 Antes de convidar os amigos, teste: um convite para o seu próprio e-mail, uma rodada ao vivo e
 `sudo reboot`. O site tem de voltar sozinho.
 
+## Subir pelo GitHub
+
+Abra quantos PRs quiser e junte na `main` quando estiverem prontos: **juntar não põe nada no ar**.
+Para subir, vá na aba **Actions > Subir para o servidor > Run workflow** (dá pelo navegador do celular).
+Ele roda o CI de novo na `main`, manda o pacote ao servidor e roda o `ferramentas/atualizar.sh`, que
+copia o banco, espera a rodada ao vivo acabar (até 25 minutos) e volta atrás se a versão nova não
+responder. Evite apertar durante uma rodada.
+
+### Preparar, uma vez só
+
+Os valores secretos vão direto do seu computador ou do servidor para o GitHub. Não cole em conversa,
+PR ou arquivo do projeto. Os segredos ficam no *environment* `production`, que só a `main` usa.
+
+1. **No servidor** ("Connect using SSH" no Lightsail), ponha o contato do aviso de privacidade e instale
+   o recebedor. Sem o contato, a atualização recusa e nada muda.
+
+   ```sh
+   nano ~/foot98/config.env   # acrescente a linha EMAIL_CONTATO=seu@email e salve
+   nano ~/receber-deploy.sh   # cole o conteúdo de ferramentas/receber-deploy.sh e salve
+   chmod 700 ~/receber-deploy.sh
+   ```
+
+2. **No seu computador**, crie uma chave só para o deploy (não use a chave de sempre):
+
+   ```sh
+   ssh-keygen -t ed25519 -N '' -C github-foot98 -f ~/foot98-deploy
+   cat ~/foot98-deploy.pub
+   ```
+
+3. **No servidor**, autorize essa chave só para o recebedor. Troque o fim da linha pelo que o `cat`
+   mostrou (a parte pública, que começa com `ssh-ed25519`):
+
+   ```sh
+   echo 'command="/home/ubuntu/receber-deploy.sh",restrict COLE_AQUI_A_CHAVE_PUBLICA' >> ~/.ssh/authorized_keys
+   ```
+
+4. **No servidor**, pegue a identidade dele, para o GitHub não falar com um impostor:
+
+   ```sh
+   cat /etc/ssh/ssh_host_ed25519_key.pub
+   ```
+
+5. **No seu computador**, grave os três segredos. Nos dois últimos, o `gh` pergunta o valor: em
+   `DEPLOY_HOST`, o IP estático do servidor; em `DEPLOY_KNOWN_HOSTS`, o mesmo IP, um espaço e a linha
+   do passo 4.
+
+   ```sh
+   gh secret set DEPLOY_SSH_KEY --env production -R antonioaab/foot98 < ~/foot98-deploy
+   gh secret set DEPLOY_HOST --env production -R antonioaab/foot98
+   gh secret set DEPLOY_KNOWN_HOSTS --env production -R antonioaab/foot98
+   ```
+
+6. Apague a chave do computador (ela já está no GitHub): `rm ~/foot98-deploy ~/foot98-deploy.pub`.
+7. **Firewall:** no Lightsail, aba Networking, a porta 22 precisa aceitar qualquer endereço IPv4, porque
+   os computadores do GitHub não têm IP fixo. Confira que o servidor só aceita chave:
+   `sudo sshd -T | grep -i '^passwordauthentication'` deve responder `no`.
+
+**O que essa chave pode:** ela não abre um terminal, mas quem a tiver manda um pacote qualquer, e o
+servidor o executa. Trate como a senha do servidor. Para cancelar, apague a linha `github-foot98` de
+`~/.ssh/authorized_keys`.
+
 ## Se cair
 
 O jogo e o Caddy voltam sozinhos se pararem com erro ou se a máquina reiniciar. A rodada ao vivo é gravada

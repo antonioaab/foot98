@@ -5,6 +5,7 @@ Para mudar uma decisão, acrescente outra; não reescreva a antiga.
 
 | Data | Decisão | Por quê |
 |---|---|---|
+| 26-12-2026 | Deploy por botão no GitHub (`workflow_dispatch`), por SSH com uma chave presa a um comando | Merge não sobe nada, o resultado aparece no GitHub e não precisa de programa novo no servidor. A outra opção séria, o servidor buscar sozinho a versão nova, não guarda chave no GitHub, mas não mostra lá se deu certo |
 | 26-12-2026 | Código sob GPL-3.0 (a confirmar antes de tornar o repositório público) | As contas do jogo foram estudadas no RetroFoot, que é GPL-3.0, e várias seguem o mesmo passo a passo |
 | 26-12-2026 | Dados de times e juízes ficam no repositório, fora da licença, com a origem em `DADOS.md` (a confirmar) | Sem eles o jogo não roda para quem copiar |
 | 26-12-2026 | O e-mail de contato vem de `EMAIL_CONTATO`, e a atualização do servidor não anda sem ele | Quem copia o jogo não publica o contato de outra pessoa, e o site não fica sem contato |

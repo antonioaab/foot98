@@ -1,0 +1,50 @@
+# O botao: aba Actions > "Subir para o servidor" > Run workflow. Sobe a main, depois de o CI passar nela.
+# Nada sobe sozinho no merge. O que precisa existir antes esta no IMPLANTAR.md, "Subir pelo GitHub".
+name: Subir para o servidor
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# nunca dois ao mesmo tempo, e o que esta no meio nao e cortado
+concurrency:
+  group: deploy-producao
+  cancel-in-progress: false
+
+jobs:
+  conferir:
+    name: conferir
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  subir:
+    name: subir
+    needs: conferir
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45 # o servidor espera ate 25 minutos a rodada ao vivo acabar
+    environment:
+      name: production
+      url: https://foot98.com.br
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Empacotar o que está no repositório
+        run: git archive --format=tar.gz -o "$RUNNER_TEMP/foot98.tgz" HEAD
+      - name: Enviar ao servidor e atualizar
+        env:
+          CHAVE: ${{ secrets.DEPLOY_SSH_KEY }}
+          CONHECIDOS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SERVIDOR: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CHAVE" ] || [ -z "$CONHECIDOS" ] || [ -z "$SERVIDOR" ]; then echo 'Faltam os segredos do environment production: veja o IMPLANTAR.md.'; exit 1; fi
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$CHAVE" > ~/.ssh/deploy
+          printf '%s\n' "$CONHECIDOS" > ~/.ssh/known_hosts
+          # StrictHostKeyChecking: so fala com o servidor cuja chave esta no segredo
+          ssh -i ~/.ssh/deploy -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 "ubuntu@$SERVIDOR" < "$RUNNER_TEMP/foot98.tgz"
