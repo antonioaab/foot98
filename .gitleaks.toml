@@ -1,0 +1,20 @@
+# As regras de fabrica do gitleaks, mais uma: e-mail que nao seja de exemplo nao entra no repositorio.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "email-de-gente"
+description = "E-mail de alguem: nos testes use @exemplo.com; o resto vem da configuracao"
+regex = '''(?i)[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|net|org|br|io|dev|me)\b'''
+
+[[rules.allowlists]]
+description = "enderecos de mentira e de servico"
+regexTarget = "match"
+regexes = [
+  '''(?i)@(exemplo\.com|foot98\.com\.br|users\.noreply\.github\.com|anthropic\.com|smtp\.resend\.com|x\.com)$''',
+  '''^git@github\.com$''',
+]
+
+[[rules.allowlists]]
+description = "o npm guarda contatos publicos de quem faz os pacotes"
+paths = ['''(^|/)package-lock\.json$''']

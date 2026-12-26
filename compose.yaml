@@ -1,0 +1,33 @@
+# o registro do Docker nao tem limite de fabrica: sem isto, encheria o disco
+x-registro: &registro
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
+services:
+  foot98:
+    build: .
+    restart: unless-stopped
+    env_file: config.env
+    volumes: ["dados:/dados"]
+    # se alguem achar uma falha no jogo, fica preso a pasta de dados e nao ganha poderes
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 700m
+    pids_limit: 200
+    logging: *registro
+  # recebe a internet, cuida do HTTPS sozinho e repassa para o jogo
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    env_file: config.env
+    environment: { SMTP_URL: "", EMAIL_DE: "" } # a senha do e-mail e so do jogo
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: [foot98]
+    security_opt: ["no-new-privileges:true"]
+    logging: *registro
+volumes:
+  dados:
+  caddy:

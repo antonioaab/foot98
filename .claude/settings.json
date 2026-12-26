@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./config.env)",
+      "Read(./dados/**)",
+      "Read(./backups/**)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(~/.ssh/**)",
+      "Read(~/.aws/**)",
+      "Bash(sudo:*)",
+      "Bash(rm -rf:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guarda.mjs\"" }]
+      }
+    ]
+  }
+}

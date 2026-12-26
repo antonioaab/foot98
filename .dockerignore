@@ -1,0 +1,12 @@
+node_modules
+dist
+dados
+backups
+config.env
+testes
+ferramentas
+docs
+.git
+.github
+.githooks
+.claude

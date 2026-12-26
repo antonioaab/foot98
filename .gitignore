@@ -1,0 +1,23 @@
+node_modules/
+dist/
+
+# segredos e dados de gente
+config.env
+config.antes.*
+config.novo.*
+*.env
+!config.exemplo.env
+.env*
+dados/
+backups/
+*.db
+*.db-wal
+*.db-shm
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+*.tgz
+
+# so deste computador
+.claude/settings.local.json

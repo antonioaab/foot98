@@ -1,0 +1,8 @@
+{$URL_PUBLICA} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy foot98:9898 {
+		# o endereco de quem visita: o que vier de fora e descartado
+		header_up X-Forwarded-For {remote_host}
+	}
+}

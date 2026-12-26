@@ -1,0 +1,4 @@
+{
+  "version": "0.0.1",
+  "configurations": [{ "name": "foot98", "runtimeExecutable": "npm", "runtimeArgs": ["start"], "port": 9898 }]
+}
