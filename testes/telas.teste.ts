@@ -283,8 +283,14 @@ test('ao vivo: assiste, troca com a bola rolando, responde a parada e ve o fim',
       if (a.meu?.decidir) {
         await ver('Sua vez'); await ver('Jogo parado')
         await ate(() => doc.title.startsWith("(!)"), "o titulo da aba chamar")
+        const parada = a.jogos[a.meu.jogo].parado.ate
         await clicar('Seguir com o programado', prancheta())
-        await ate(() => !texto().includes('Sua vez'), 'o jogo voltar')
+        // no mesmo minuto pode vir outra parada: ai a tela continua pedindo, e a volta seguinte responde
+        let d = a
+        const mesma = () => d?.meu?.decidir && d.jogos[d.meu.jogo].parado.ate === parada
+        for (let k = 0; k < 200 && mesma(); k++) { await respirar(); d = (await api('GET', '/aovivo')).aovivo }
+        assert.ok(!mesma(), 'o jogo voltar')
+        if (!d?.meu?.decidir) await ate(() => !texto().includes('Sua vez'), 'a tela voltar ao jogo')
         respondeu = true
       } else salto += 60_000
     }
