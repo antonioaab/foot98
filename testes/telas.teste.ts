@@ -161,7 +161,8 @@ for (const regras of ['original', 'melhorada'] as const) test(`${regras}: do con
   const { escalacao, reservas, ingresso } = (await chamar('GET', '')).clube
   await chamar('PUT', '/ordens', { turno: 0, ordens: { escalacao, reservas, trocas: [], batedor: null, ingresso, lances: [], recusarAumento: false } })
   biscoito = daAna
-  await abrir(daLiga); await clicar('Clube', doc.querySelector('nav')!); await ver('Todos já mandaram ordens.')
+  await abrir(daLiga); await ate(() => doc.querySelector('nav'), 'a liga abrir') // numa maquina lenta, demora mais que o respiro
+  await clicar('Clube', doc.querySelector('nav')!); await ver('Todos já mandaram ordens.')
   await clicar('Jogar a rodada agora'); await clicar('Jogar agora')
   await ver('Apitar o começo')
   assert.ok(!doc.querySelector('.caixa'), 'o caixa nao conta o resultado antes da hora')
@@ -283,8 +284,14 @@ test('ao vivo: assiste, troca com a bola rolando, responde a parada e ve o fim',
       if (a.meu?.decidir) {
         await ver('Sua vez'); await ver('Jogo parado')
         await ate(() => doc.title.startsWith("(!)"), "o titulo da aba chamar")
+        const parada = a.jogos[a.meu.jogo].parado.ate
         await clicar('Seguir com o programado', prancheta())
-        await ate(() => !texto().includes('Sua vez'), 'o jogo voltar')
+        // no mesmo minuto pode vir outra parada: ai a tela continua pedindo, e a volta seguinte responde
+        let d = a
+        const mesma = () => d?.meu?.decidir && d.jogos[d.meu.jogo].parado.ate === parada
+        for (let k = 0; k < 200 && mesma(); k++) { await respirar(); d = (await api('GET', '/aovivo')).aovivo }
+        assert.ok(!mesma(), 'o jogo voltar')
+        if (!d?.meu?.decidir) await ate(() => !texto().includes('Sua vez'), 'a tela voltar ao jogo')
         respondeu = true
       } else salto += 60_000
     }

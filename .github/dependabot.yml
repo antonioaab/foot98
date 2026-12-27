@@ -11,6 +11,10 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule: { interval: monthly }
+    # a versao grande do Node muda junto com a do CI, de proposito
+    ignore:
+      - dependency-name: node
+        update-types: [version-update:semver-major]
   - package-ecosystem: docker-compose
     directory: /
     schedule: { interval: monthly }
