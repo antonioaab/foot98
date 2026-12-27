@@ -57,9 +57,9 @@ export function App() {
   let tela
   if (rota.pagina === 'convite') tela = <Convite chave={rota.chave!} entrou={ir} avisar={avisar} />
   else if (rota.pagina === 'senha') tela = <NovaSenha chave={rota.chave!} entrou={() => { avisar('Senha trocada.'); ir('/') }} />
-  else if (rota.pagina === 'confirmar') tela = <Confirmar chave={rota.chave!} seguir={() => ir('/')} />
   else if (eu === undefined) tela = <main className="entrada"><Logo>Carregando…</Logo></main>
-  else if (eu === null) tela = <Entrada entrou={() => void carregar()} avisar={avisar} />
+  else if (eu === null) tela = <Entrada entrou={() => void carregar()} avisar={avisar} aviso={rota.pagina === 'confirmar' ? 'Entre na sua conta para confirmar o e-mail. Se não foi você que criou a conta, feche esta página.' : undefined} />
+  else if (rota.pagina === 'confirmar') tela = <Confirmar chave={rota.chave!} seguir={() => ir('/')} />
   else if (rota.pagina === 'numeros' && eu.admin) tela = <Numeros voltar={() => ir('/')} />
   else if (rota.pagina === 'liga') tela = <UmaLiga key={rota.codigo} codigo={rota.codigo!} avisar={avisar} reclamar={reclamar} voltar={() => ir('/')} caiu={() => setEu(null)} mexeu={() => void carregar(true)}
     trocar={(podeSair) => <TrocarLiga eu={eu} codigo={rota.codigo!} podeSair={podeSair} abrir={(c) => ir(`/liga/${c}`)} todas={() => ir('/')} />} />

@@ -60,7 +60,7 @@ export function criarServidor({ salas, contas, convites, correio, seguro, proxy,
     visto.p = p
     const confirmar = (conta: Conta) => {
       const chave = contas.confirmacao(conta)
-      correio!.enviar(conta.email!, 'Confirme seu e-mail no Foot 98', `Oi, ${conta.nome}! Para receber os avisos das suas ligas neste e-mail, abra este link em até dois dias:\n${convites.link('confirmar', chave)}\n\nSe não foi você que criou a conta, ignore este e-mail: nada mais vai chegar.`).catch((e) => console.error('e-mail de confirmação falhou:', e.message))
+      correio!.enviar(conta.email!, 'Confirme seu e-mail no Foot 98', `Oi, ${conta.nome}! Para receber os avisos das suas ligas neste e-mail, abra este link em até dois dias:\n${convites.link('confirmar', chave)}\n\nSe não foi você que criou a conta, ignore este e-mail: nada mais vai chegar.`, 'confirmacao').catch((e) => console.error('e-mail de confirmação falhou:', e.message))
     }
     const abrir = (chave: string) => { res.setHeader('set-cookie', biscoito(chave, SESSAO_DIAS)); return { recado: 'Bem-vindo ao Foot 98.' } }
 
@@ -75,7 +75,6 @@ export function criarServidor({ salas, contas, convites, correio, seguro, proxy,
         if (correio && !nova.confirmado) try { confirmar(nova) } catch (e) { if (!(e instanceof Recusa)) throw e }
         return abrir(chave)
       }
-      case 'POST /email/confirmar': visto.conta = contas.confirmar(p.chave); return { recado: 'E-mail confirmado.' }
       case 'POST /senha/nova': return abrir(await contas.redefinir(p, ip))
       case 'POST /sair': contas.sair(sessao); res.setHeader('set-cookie', biscoito('', 0)); return { recado: 'Até a próxima.' }
       case 'POST /convites/ver': {
@@ -89,7 +88,7 @@ export function criarServidor({ salas, contas, convites, correio, seguro, proxy,
         if (!correio) throw new Recusa('Este servidor não manda e-mail. Peça a quem cuida dele um link para trocar a senha.')
         const r = contas.redefinicao(login)
         // sem esperar o envio: o tempo de resposta nao denuncia se a conta existe
-        if (r?.conta.email) correio.enviar(r.conta.email, 'Trocar a senha do Foot 98', `Oi, ${r.conta.nome}! Para escolher outra senha, abra este link em até uma hora:\n${convites.link('senha', r.chave)}\n\nSe não foi você que pediu, ignore este e-mail.`).catch((e) => console.error('e-mail de senha falhou:', e.message))
+        if (r?.conta.email) correio.enviar(r.conta.email, 'Trocar a senha do Foot 98', `Oi, ${r.conta.nome}! Para escolher outra senha, abra este link em até uma hora:\n${convites.link('senha', r.chave)}\n\nSe não foi você que pediu, ignore este e-mail.`, 'senha').catch((e) => console.error('e-mail de senha falhou:', e.message))
         return { recado: 'Se houver uma conta com e-mail cadastrado, o link chega em instantes.' }
       }
     }
@@ -98,7 +97,13 @@ export function criarServidor({ salas, contas, convites, correio, seguro, proxy,
     visto.conta = conta.id
     salas.passarPrazos()
     switch (rota) {
-      case 'GET /eu': return { nome: conta.nome, email: conta.email, celular: conta.celular, confirmar: !!correio && !conta.confirmado, avisos: conta.avisos, ligas: salas.minhas(conta), ...(admin?.e(conta) && { admin: true }) }
+      // confirmar pede a sessao da propria conta: so abrir o link nao pode confirmar uma conta que outra pessoa criou com o seu e-mail
+      case 'POST /email/confirmar': contas.confirmar(conta, p.chave); return { recado: 'E-mail confirmado.' }
+      // a rota mais cara: um limite proprio, por conta e por endereco (a tela pede umas 4 vezes por minuto)
+      case 'GET /eu':
+        if (contas.limite.estourou(`eu|${conta.id}`, 120) || contas.limite.estourou(`eu|${ip}`, 600)) throw new Demais()
+        contas.limite.contar(`eu|${conta.id}`, 60_000); contas.limite.contar(`eu|${ip}`, 60_000)
+        return { nome: conta.nome, email: conta.email, celular: conta.celular, confirmar: !!correio && !conta.confirmado, avisos: conta.avisos, ligas: salas.minhas(conta), ...(admin?.e(conta) && { admin: true }) }
       // quem nao e admin recebe o mesmo 'nao encontrado' de uma rota que nao existe
       case 'GET /admin/numeros': return admin?.e(conta) ? admin.uso(salas.banco, new URL(req.url!, 'http://x').searchParams.get('dias') === '30' ? 30 : 7) : undefined
       case 'POST /senha/trocar': abrir(await contas.trocarSenha(conta, p)); return { recado: 'Senha trocada. Os outros aparelhos saíram da conta.' }

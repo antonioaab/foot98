@@ -5,6 +5,9 @@ Para mudar uma decisão, acrescente outra; não reescreva a antiga.
 
 | Data | Decisão | Por quê |
 |---|---|---|
+| 27-12-2026 | Cada conta participa de no máximo 20 ligas, e a tela inicial tem limite de pedidos | A tela lê todas as ligas da conta a cada visita; sem teto, uma conta só pesa no servidor de todos |
+| 27-12-2026 | Confirmar o e-mail pede a sessão da própria conta | Abrir o link não basta: a conta pode ter sido criada por outra pessoa com aquele e-mail |
+| 27-12-2026 | Do teto diário de e-mails, convites e avisos vão até 80% e a confirmação de conta até 90% | Sempre sobra cota para quem precisa trocar a senha |
 | 26-12-2026 | Repositório público, com a `main` protegida (PR e CI obrigatórios) | O dono confirmou a licença e os dados depois de ver o que ia ficar público |
 | 26-12-2026 | Deploy por botão no GitHub (`workflow_dispatch`), por SSH com uma chave presa a um comando | Merge não sobe nada, o resultado aparece no GitHub e não precisa de programa novo no servidor. A outra opção séria, o servidor buscar sozinho a versão nova, não guarda chave no GitHub, mas não mostra lá se deu certo |
 | 26-12-2026 | Código sob GPL-3.0 | As contas do jogo foram estudadas no RetroFoot, que é GPL-3.0, e várias seguem o mesmo passo a passo |

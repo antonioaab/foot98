@@ -223,8 +223,8 @@ export class Banco {
   novaConfirmacao(chave: string, conta: number, expira: number) {
     this.#db.prepare('INSERT INTO confirmacoes VALUES (?, ?, ?)').run(chave, conta, expira)
   }
-  usarConfirmacao(chave: string, agora: number): number | null {
-    return (this.#db.prepare('DELETE FROM confirmacoes WHERE chave = ? AND expira > ? RETURNING conta_id').get(chave, agora)?.conta_id as number | undefined) ?? null
+  usarConfirmacao(chave: string, conta: number, agora: number): boolean {
+    return this.#db.prepare('DELETE FROM confirmacoes WHERE chave = ? AND conta_id = ? AND expira > ?').run(chave, conta, agora).changes > 0
   }
   /** Tira tudo o que identifica a pessoa. A linha fica, vazia, porque as ligas dos outros contam com ela; nelas, o tecnico vira `nome`. */
   esquecerConta(conta: number, nome: string, senha: string) {
