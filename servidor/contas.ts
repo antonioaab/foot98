@@ -156,11 +156,10 @@ export class Contas {
     this.banco.novaConfirmacao(resumo(chave), conta.id, this.agora() + 2 * DIA)
     return chave
   }
-  confirmar(chave: unknown): number {
-    const conta = this.banco.usarConfirmacao(resumo(textoDe(chave)), this.agora())
-    if (conta === null) throw new Recusa('Esse link não vale mais. Entre na sua conta e peça outro.')
-    this.banco.confirmar(conta)
-    return conta
+  confirmar(conta: Conta, chave: unknown) {
+    // o link de outra conta nao vale aqui, e continua valendo para quem e dono dele
+    if (!this.banco.usarConfirmacao(resumo(textoDe(chave)), conta.id, this.agora())) throw new Recusa('Esse link não vale mais, ou é de outra conta. Entre na conta desse e-mail e peça outro.')
+    this.banco.confirmar(conta.id)
   }
 
   sair(sessao: string | undefined) {

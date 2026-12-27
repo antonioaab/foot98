@@ -88,15 +88,29 @@ test('disco quase cheio: ninguem novo entra, quem joga continua', async () => {
 
 test('e-mail: teto por pessoa e no total', async () => {
   let foram = 0
-  const c = comTeto({ enviar: async () => { foram++ } }, 3, 5, relogio)
+  const c = comTeto({ enviar: async () => { foram++ } }, 3, 10, relogio)
   const manda = async (para: string) => { try { await c.enviar(para, 'a', 'b') } catch { /* teto */ } }
   for (let i = 0; i < 5; i++) await manda('a@x.com')
   assert.equal(foram, 3)
   for (let i = 0; i < 5; i++) await manda(`${i}@x.com`)
-  assert.equal(foram, 5)
+  assert.equal(foram, 8) // convites e avisos param em 80% do total
   agora += 24 * 3600_000 + 1
   await manda('a@x.com')
-  assert.equal(foram, 6)
+  assert.equal(foram, 9)
+})
+
+test('e-mail: convites e avisos nao gastam a cota de confirmar conta e trocar senha', async () => {
+  const correio = comTeto({ enviar: async () => {} }, 3, 20, relogio)
+  const passam = async (quantas: number, prioridade?: 'confirmacao' | 'senha', para?: string) => {
+    let n = 0
+    for (let i = 0; i < quantas; i++) await correio.enviar(para ?? `${prioridade}${i}@exemplo.com`, 'a', 'b', prioridade).then(() => n++, () => {})
+    return n
+  }
+  assert.equal(await passam(4, undefined, 'ana@exemplo.com'), 3, 'teto por endereco')
+  assert.equal(await passam(1, 'senha', 'ana@exemplo.com'), 1, 'a senha dela tem cota propria')
+  assert.equal(await passam(30), 12) // 3 + 1 + 12 = 16
+  assert.equal(await passam(5, 'confirmacao'), 2) // 18
+  assert.equal(await passam(5, 'senha'), 2) // 20
 })
 
 test('nomes nao levam endereco de site, e IPv6 vale pela rede', () => {

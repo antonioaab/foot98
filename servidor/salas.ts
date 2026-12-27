@@ -13,6 +13,7 @@ import { texto } from './contas.ts'
 import type { Convites } from './convites.ts'
 
 const MAX_LIGAS = 10 // que uma conta pode criar
+const MAX_EM_LIGAS = 20 // em que uma conta esta, criadas ou por convite: a tela inicial le todas a cada visita
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // sem I, O, 0 e 1: faceis de ditar
 
 const PUBLICO = ['id', 'nome', 'completo', 'pais', 'cores', 'divisao', 'humano', 'tecnico', 'amigo', 'jogadores', 'estadio', 'titulos', 'moral', 'valor', 'carreira'] as const
@@ -55,6 +56,7 @@ export class Salas {
     const sala = { nome, ritmo: { duracao: p.ritmo.duracao, parada: p.ritmo.parada }, regras: p.regras as ChaveRegras, mundo, epoca, agenda: { dias: [...p.agenda.dias].sort(), hora: p.agenda.hora } }
     return this.banco.junto(() => {
       if (this.banco.daConta(eu.id).filter((t) => t.dono).length >= MAX_LIGAS) throw new Recusa(`Cada conta cria no máximo ${MAX_LIGAS} ligas.`)
+      this.#cabeMaisUma(eu)
       let codigo: string
       do codigo = Array.from({ length: 6 }, () => LETRAS[randomInt(LETRAS.length)]).join('')
       while (this.banco.sala(codigo))
@@ -71,9 +73,14 @@ export class Salas {
       if (sala.fase !== 'inscricao') throw new Recusa('Essa liga já começou.')
       if (outros.some((t) => t.contaId === eu.id)) throw new Recusa('Você já está nessa liga.')
       if (outros.length >= MAX_AMIGOS) throw new Recusa(`A liga está cheia: são no máximo ${MAX_AMIGOS} técnicos.`)
+      this.#cabeMaisUma(eu)
       this.banco.novoTecnico({ codigo, contaId: eu.id, dono: false })
       return { codigo }
     })
+  }
+
+  #cabeMaisUma(eu: Conta) {
+    if (this.banco.daConta(eu.id).length >= MAX_EM_LIGAS) throw new Recusa(`Cada conta participa de no máximo ${MAX_EM_LIGAS} ligas.`)
   }
 
   minhas(eu: Conta) {

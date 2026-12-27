@@ -45,11 +45,12 @@ export function Privacidade() {
 }
 
 /** A pagina de quem ainda nao entrou. */
-export function Entrada({ entrou, avisar }: { entrou: () => void; avisar: (r: string) => void }) {
+export function Entrada({ entrou, avisar, aviso }: { entrou: () => void; avisar: (r: string) => void; aviso?: string }) {
   const [nova, setNova] = useState(false)
   return (
     <main className="entrada">
       <Logo>Seja o técnico de um clube da 4ª divisão, numa liga com os seus amigos. É grátis.</Logo>
+      {aviso && <p className="recado" role="status">{aviso}</p>}
       {nova ? <CriarConta feito={entrou} extra={<button type="button" onClick={() => setNova(false)}>Já tenho conta</button>} /> : (
         <>
           <Entrar entrou={entrou} avisar={avisar} />

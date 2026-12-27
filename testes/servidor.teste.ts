@@ -435,3 +435,35 @@ test('ao vivo: relogio, parada, resposta, tempo esgotado, acrescimo e reinicio d
   assert.equal(cartas.filter((x) => x.para === 'lia@exemplo.com').length, n)
   assert.match((await lia('POST', `${L}/jogar`, { turno: turno + 2 })).v.erro, /Só quem criou/)
 })
+
+test('confirmar o e-mail so vale na sessao da propria conta', async () => {
+  const dona = navegador(), para = 'noemia@exemplo.com'
+  assert.equal((await dona('POST', '/contas', { nome: 'Noemia', email: para, senha: 'senha-de-teste' })).status, 200)
+  const chave = /confirmar#([\w-]+)/.exec(cartas.findLast((x) => x.para === para)!.texto)![1]
+  assert.equal((await navegador()('POST', '/email/confirmar', { chave })).status, 401)
+  const outra = await organizador('Olga')
+  assert.equal((await outra('POST', '/email/confirmar', { chave })).status, 400)
+  assert.equal((await dona('GET', '/eu')).v.confirmar, true)
+  assert.equal((await dona('POST', '/email/confirmar', { chave })).status, 200, 'a tentativa dos outros nao gasta o link')
+  assert.equal((await dona('GET', '/eu')).v.confirmar, false)
+})
+
+test('cada conta participa de no maximo 20 ligas, e a tela inicial tem limite proprio', async () => {
+  const rosa = await organizador('Rosa'), rita = await organizador('Rita'), id = banco.contaPor('rosa@exemplo.com')!.id
+  for (const letra of 'ABCDEFGHJKLMNPQRSTUV') {
+    const codigo = `CHEIA${letra}`
+    banco.gravarSala({ codigo, nome: codigo, regras: 'melhorada', mundo: 'BRA', epoca: '97', agenda, ritmo: novaLiga.ritmo, fase: 'inscricao', prazo: null, liga: null })
+    banco.novoTecnico({ codigo, contaId: id, dono: false })
+  }
+  assert.match((await rosa('POST', '/ligas', novaLiga)).v.erro, /no máximo 20/)
+  const a = (await rita('POST', '/ligas', novaLiga)).v.codigo
+  const convite = (await rita('POST', `/ligas/${a}/convites`, { nome: 'Rosa', email: 'rosa@exemplo.com' })).v
+  assert.match((await rosa('POST', '/convites/aceitar', { chave: chaveDe(convite.link) })).v.erro, /no máximo 20/)
+
+  const respostas: number[] = []
+  for (let i = 0; i < 121; i++) respostas.push((await rosa('GET', '/eu')).status)
+  assert.deepEqual([respostas.filter((x) => x === 200).length, respostas.at(-1)], [120, 429])
+  assert.equal((await rosa('GET', '/ligas/CHEIAA')).status, 200, 'so a tela inicial espera')
+  agora += 60_001
+  assert.equal((await rosa('GET', '/eu')).v.ligas.length, 20)
+})

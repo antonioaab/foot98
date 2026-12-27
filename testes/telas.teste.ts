@@ -195,12 +195,15 @@ for (const regras of ['original', 'melhorada'] as const) test(`${regras}: do con
   assert.deepEqual(erros, [], 'nada no console')
 })
 
-test('confirmar o e-mail pelo link, com ou sem entrar na conta', async () => {
+test('confirmar o e-mail pelo link pede para entrar na conta', async () => {
   biscoito = ''; erros.length = 0
   const chave = contas.confirmacao(banco.contaPor('ana.original@exemplo.com')!)
-  await abrir(`/confirmar#${chave}`); await ver('E-mail confirmado.')
+  await abrir(`/confirmar#${chave}`); await ver('Entre na sua conta para confirmar')
+  assert.equal(banco.contaPor('ana.original@exemplo.com')!.confirmado, false)
+  await escrever(campo('E-mail ou celular'), 'ana.original@exemplo.com'); await escrever(campo('Senha'), 'senha-de-teste')
+  await enviarForm('Entrar'); await ver('E-mail confirmado.')
   assert.equal(banco.contaPor('ana.original@exemplo.com')!.confirmado, true)
-  await clicar('Ir para o início'); await ver('Primeira vez aqui?')
+  await clicar('Ir para o início'); await ver('Olá, Ana.')
   await abrir(`/confirmar#${chave}`); await ver('não vale mais')
   assert.deepEqual(erros, [], 'nada no console')
 })
