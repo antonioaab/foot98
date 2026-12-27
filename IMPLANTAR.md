@@ -62,7 +62,9 @@ depois. Só então ligue o Caddy, para o certificado sair de primeira. Crie:
    `tail -5 /var/log/cloud-init-output.log` mostra "Servidor pronto para o Foot 98".
 2. Copie o jogo para `/home/ubuntu/foot98`. No seu computador, na pasta do repositório,
    `git archive --format=tar.gz -o foot98.tgz HEAD` gera o pacote só com o que está no repositório.
-3. `cp config.exemplo.env config.env` e preencha a `URL_PUBLICA`, o `EMAIL_DE` e o `EMAIL_CONTATO` (o e-mail
+   Mande o `foot98.tgz` para o servidor (botão "Upload file" do terminal do Lightsail, ou `scp`) e rode
+   lá `mkdir -p ~/foot98 && tar xzf ~/foot98.tgz -C ~/foot98`.
+3. Ainda no servidor, `cd ~/foot98` e `cp config.exemplo.env config.env` e preencha a `URL_PUBLICA`, o `EMAIL_DE` e o `EMAIL_CONTATO` (o e-mail
    público do aviso de privacidade). A senha do e-mail
    entra depois, com `bash ferramentas/ligar-email.sh`: ele pergunta, testa e só então liga.
 4. `docker compose up -d --build`. O Caddy obtém e renova o certificado HTTPS sozinho.
@@ -71,6 +73,81 @@ depois. Só então ligue o Caddy, para o certificado sair de primeira. Crie:
 
 Antes de convidar os amigos, teste: um convite para o seu próprio e-mail, uma rodada ao vivo e
 `sudo reboot`. O site tem de voltar sozinho.
+
+## Subir pelo GitHub
+
+Abra quantos PRs quiser e junte na `main` quando estiverem prontos: **juntar não põe nada no ar**.
+Para subir, vá na aba **Actions > Subir para o servidor > Run workflow** (dá pelo navegador do celular).
+Ele roda o CI de novo na `main`, manda o pacote ao servidor e roda o `ferramentas/atualizar.sh`, que
+copia o banco, espera a rodada ao vivo acabar (até 25 minutos) e volta atrás se a versão nova não
+responder. Evite apertar durante uma rodada. Cancelar a execução no GitHub **não** desfaz nem para o que
+já está rodando no servidor. O que o Docker disse fica só no servidor, em `~/foot98-deploy.log`.
+
+O botão só aparece depois que o `deploy.yml` está na `main`.
+
+### Preparar, uma vez só
+
+Os valores secretos vão direto do seu computador ou do servidor para o GitHub. Não cole em conversa,
+PR ou arquivo do projeto. Os segredos ficam no *environment* `production`, que só a `main` usa.
+
+Os comandos "no seu computador" são para Linux ou Mac (no Windows, use o WSL) e precisam do
+[GitHub CLI](https://cli.github.com) já conectado (`gh auth login`).
+
+Num repositório novo (uma cópia deste), faça antes, no GitHub:
+
+- **Settings > Environments > New environment**: `production`; em *Deployment branches*, só `main`.
+- **Settings > Rules > Rulesets**: proteja a `main`, exigindo PR e as checagens `testes` e `segredos`,
+  sem force push. Em repositório privado, isso pede o GitHub Pro.
+
+E troque `antonioaab/foot98` pelo nome do seu nos comandos.
+
+1. **No servidor** ("Connect using SSH" no Lightsail), ponha o contato do aviso de privacidade e instale
+   o recebedor. Sem o contato, a atualização recusa e nada muda.
+
+   ```sh
+   nano ~/foot98/config.env   # acrescente a linha EMAIL_CONTATO=seu@email e salve
+   nano ~/receber-deploy.sh   # cole o conteúdo de ferramentas/receber-deploy.sh e salve
+   chmod 700 ~/receber-deploy.sh
+   ```
+
+2. **No seu computador**, crie uma chave só para o deploy (não use a chave de sempre):
+
+   ```sh
+   ssh-keygen -t ed25519 -N '' -C github-foot98 -f ~/foot98-deploy
+   cat ~/foot98-deploy.pub
+   ```
+
+3. **No servidor**, autorize essa chave só para o recebedor. Troque o fim da linha pelo que o `cat`
+   mostrou (a parte pública, que começa com `ssh-ed25519`):
+
+   ```sh
+   echo 'command="/home/ubuntu/receber-deploy.sh",restrict COLE_AQUI_A_CHAVE_PUBLICA' >> ~/.ssh/authorized_keys
+   ```
+
+4. **No servidor**, pegue a identidade dele, para o GitHub não falar com um impostor:
+
+   ```sh
+   cat /etc/ssh/ssh_host_ed25519_key.pub
+   ```
+
+5. **No seu computador**, grave os três segredos. Nos dois últimos, o `gh` pergunta o valor: em
+   `DEPLOY_HOST`, o IP estático do servidor; em `DEPLOY_KNOWN_HOSTS`, o mesmo IP, um espaço e a linha
+   do passo 4.
+
+   ```sh
+   gh secret set DEPLOY_SSH_KEY --env production -R antonioaab/foot98 < ~/foot98-deploy
+   gh secret set DEPLOY_HOST --env production -R antonioaab/foot98
+   gh secret set DEPLOY_KNOWN_HOSTS --env production -R antonioaab/foot98
+   ```
+
+6. Apague a chave do computador (ela já está no GitHub): `rm ~/foot98-deploy ~/foot98-deploy.pub`.
+7. **Firewall:** no Lightsail, aba Networking, a porta 22 precisa aceitar qualquer endereço IPv4, porque
+   os computadores do GitHub não têm IP fixo. Confira que o servidor só aceita chave:
+   `sudo sshd -T | grep -i '^passwordauthentication'` deve responder `no`.
+
+**O que essa chave pode:** ela não abre um terminal, mas quem a tiver manda um pacote qualquer, e o
+servidor o executa. Trate como a senha do servidor. Para cancelar, apague a linha `github-foot98` de
+`~/.ssh/authorized_keys`.
 
 ## Se cair
 
